@@ -11,6 +11,8 @@
   "dependencies": {
     "echarts": "^5.5.0",
     "echarts-map": "^3.0.1",
+    "pngjs": "^7.0.0",
+    "puppeteer": "^24.27.0",
     "vue": "^3.4.21",
     "vue-echarts": "^6.7.3"
   },

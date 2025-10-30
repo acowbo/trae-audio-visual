@@ -97,7 +97,7 @@
             <span>区域分布</span>
           </div>
           <div class="chart-container">
-            <v-chart :option="mapChartOption" ref="mapChart"></v-chart>
+            <div id="mapChart" ref="mapChart" style="width: 100%; height: 100%;"></div>
           </div>
         </div>
       </div>
@@ -111,6 +111,18 @@ import VChart from 'vue-echarts'
 import { use } from 'echarts/core'
 import * as echarts from 'echarts'
 import chinaMap from './map/china.json'
+
+// 注册中国地图数据
+try {
+  if (chinaMap && chinaMap.features) {
+    echarts.registerMap('china', chinaMap);
+    console.log('中国地图数据注册成功');
+  } else {
+    console.error('中国地图数据格式不正确');
+  }
+} catch (error) {
+  console.error('注册中国地图数据失败:', error);
+}
 import {
   LineChart,
   BarChart,
@@ -159,6 +171,7 @@ const barChart = ref(null)
 const pieChart = ref(null)
 const radarChart = ref(null)
 const mapChart = ref(null)
+let mapChartInstance = null
 
 // 图表配置
 const lineChartOption = reactive({
@@ -364,48 +377,65 @@ const mapChartOption = reactive({
     borderColor: '#00ffff',
     textStyle: { color: '#e0e0e0' }
   },
-  geo: {
-    map: 'china',
-    roam: true,
-    center: [104.114129, 37.550339],
-    zoom: 1.2,
-    label: {
-      emphasis: {
-        show: true,
-        color: '#00ffff'
-      }
+  visualMap: {
+    type: 'continuous',
+    min: 0,
+    max: 1000,
+    left: 'left',
+    top: 'bottom',
+    text: ['高', '低'],
+    inRange: {
+      color: ['#1a1f3a', '#ff00ff']
     },
-    itemStyle: {
-      normal: {
-        areaColor: '#1a1f3a',
-        borderColor: '#00ffff'
-      },
-      emphasis: {
-        areaColor: '#2a2f4a',
-        shadowBlur: 20,
-        shadowColor: 'rgba(0, 255, 255, 0.5)'
-      }
-    }
+    borderColor: '#00ffff',
+    textStyle: { color: '#e0e0e0' }
   },
   series: [
     {
       name: '城市数据',
       type: 'map',
       map: 'china',
-      data: [],
+      roam: true,
+      center: [104.114129, 37.550339],
+      zoom: 1.2,
       label: {
         show: true,
-        color: '#ffffff'
-      },
-      itemStyle: {
-        color: '#ff00ff',
-        shadowBlur: 10,
-        shadowColor: 'rgba(255, 0, 255, 0.5)'
-      },
-      emphasis: {
-        label: {
+        color: '#ffffff',
+        emphasis: {
           show: true,
           color: '#00ffff'
+        }
+      },
+      itemStyle: {
+        normal: {
+          areaColor: '#1a1f3a',
+          borderColor: '#00ffff'
+        },
+        emphasis: {
+          areaColor: '#2a2f4a',
+          shadowBlur: 20,
+          shadowColor: 'rgba(0, 255, 255, 0.5)'
+        }
+      },
+      data: [],
+      markPoint: {
+        data: [
+          { name: '北京', value: [116.4074, 39.9042] },
+          { name: '上海', value: [121.4737, 31.2304] },
+          { name: '广州', value: [113.2644, 23.1291] },
+          { name: '深圳', value: [114.0579, 22.5431] },
+          { name: '成都', value: [104.0668, 30.5728] }
+        ],
+        itemStyle: {
+          color: '#ff00ff',
+          shadowBlur: 10,
+          shadowColor: 'rgba(255, 0, 255, 0.5)'
+        },
+        emphasis: {
+          label: {
+            show: true,
+            color: '#00ffff'
+          }
         }
       }
     }
@@ -462,19 +492,32 @@ function updateBarChart() {
   ]
 }
 
+// 初始化地图
+function initMapChart() {
+  if (mapChart.value) {
+    mapChartInstance = echarts.init(mapChart.value)
+    mapChartInstance.setOption(mapChartOption)
+  }
+}
+
 // 更新地图数据
 function updateMapChart() {
   const cities = [
-    { name: '北京', value: [116.4074, 39.9042, Math.random() * 1000] },
-    { name: '上海', value: [121.4737, 31.2304, Math.random() * 1000] },
-    { name: '广州', value: [113.2644, 23.1291, Math.random() * 1000] },
-    { name: '深圳', value: [114.0579, 22.5431, Math.random() * 1000] },
-    { name: '成都', value: [104.0668, 30.5728, Math.random() * 1000] },
-    { name: '杭州', value: [120.1551, 30.2741, Math.random() * 1000] },
-    { name: '重庆', value: [106.5516, 29.5630, Math.random() * 1000] },
-    { name: '西安', value: [108.9398, 34.3416, Math.random() * 1000] }
+    { name: '北京', value: Math.floor(Math.random() * 1000) + 100 },
+    { name: '上海', value: Math.floor(Math.random() * 1000) + 100 },
+    { name: '广州', value: Math.floor(Math.random() * 1000) + 100 },
+    { name: '深圳', value: Math.floor(Math.random() * 1000) + 100 },
+    { name: '杭州', value: Math.floor(Math.random() * 1000) + 100 },
+    { name: '成都', value: Math.floor(Math.random() * 1000) + 100 },
+    { name: '武汉', value: Math.floor(Math.random() * 1000) + 100 },
+    { name: '重庆', value: Math.floor(Math.random() * 1000) + 100 }
   ]
+  
   mapChartOption.series[0].data = cities
+  
+  if (mapChartInstance) {
+    mapChartInstance.setOption(mapChartOption)
+  }
 }
 
 // 更新最后更新时间
@@ -539,9 +582,10 @@ function handleChartClick(params) {
 let updateInterval = null
 
 onMounted(() => {
-  // 注册中国地图数据
-  echarts.registerMap('china', chinaMap);
+  // 初始化地图
+  initMapChart()
   
+  // 初始化数据
   initData()
   
   // 每5秒自动更新数据
@@ -560,11 +604,15 @@ onMounted(() => {
   
   // 自适应窗口大小
   window.addEventListener('resize', () => {
-    lineChart.value?.resize()
-    barChart.value?.resize()
-    pieChart.value?.resize()
-    radarChart.value?.resize()
-    mapChart.value?.resize()
+    setTimeout(() => {
+      lineChart.value?.resize()
+      barChart.value?.resize()
+      pieChart.value?.resize()
+      radarChart.value?.resize()
+      if (mapChartInstance) {
+        mapChartInstance.resize()
+      }
+    }, 100);
   })
 })
 
@@ -582,8 +630,15 @@ onUnmounted(() => {
     barChart.value?.resize()
     pieChart.value?.resize()
     radarChart.value?.resize()
-    mapChart.value?.resize()
+    if (mapChartInstance) {
+      mapChartInstance.resize()
+    }
   })
+  
+  // 销毁地图实例
+  if (mapChartInstance) {
+    mapChartInstance.dispose()
+  }
 })
 </script>
 
